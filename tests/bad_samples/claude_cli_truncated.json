@@ -1,0 +1,15 @@
+{
+  "duration_api_ms": 2100,
+  "stop_reason": "end_turn",
+  "session_id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeee1",
+  "total_cost_usd": 0.0123,
+  "usage": {
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 3100,
+    "cache_read_input_tokens": 11000,
+    "output_tokens": 5,
+    "server_tool_use": {
+      "web_search_requests": 

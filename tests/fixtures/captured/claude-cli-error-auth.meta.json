@@ -1,0 +1,8 @@
+{
+  "command": "claude -p --model claude-sonnet-5-5 --output-format json --tools \"\" --strict-mcp-config --mcp-config '{\"mcpServers\":{}}' --restricted --safe-mode --disable-slash-commands --no-session-persistence (prompt on stdin)",
+  "date": "2026-12-15",
+  "tool_version": "claude CLI 2.1.299",
+  "exit_code": 1,
+  "origin": "captured live; session_id and uuid replaced by fixed placeholders, nothing else changed",
+  "note": "the call failed on authentication: is_error is true while subtype is 'success'"
+}

@@ -1,0 +1,6 @@
+{
+  "origin": "synthetic: key structure (nesting, key order, types, which counters are non-zero) of a live success envelope captured with claude CLI 2.1.318; every free value invented; enum constants and the model name kept as the CLI emits them; session_id and uuid invented too (a test checks that they never reach disk)",
+  "command": "claude -p --output-format json --tools \"\" --strict-mcp-config --mcp-config '{\"mcpServers\":{}}' --restricted --safe-mode --disable-slash-commands --no-session-persistence --model claude-sonnet-5-5 (prompt on stdin, fresh empty cwd)",
+  "date": "2026-12-17",
+  "tool_version": "claude CLI 2.1.318"
+}

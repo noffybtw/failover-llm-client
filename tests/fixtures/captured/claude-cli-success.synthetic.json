@@ -1,0 +1,101 @@
+{
+  "duration_api_ms": 1840,
+  "stop_reason": "end_turn",
+  "session_id": "cafebabe-dead-4bee-8fed-facefeedbead",
+  "total_cost_usd": 0.0213,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 2250,
+    "cache_read_input_tokens": 8400,
+    "output_tokens": 3,
+    "output_tokens_details": {
+      "thinking_tokens": 0
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 2250,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "invented-geo",
+    "iterations": [
+      {
+        "input_tokens": 6,
+        "output_tokens": 3,
+        "cache_read_input_tokens": 8400,
+        "cache_creation_input_tokens": 2250,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 2250
+        },
+        "type": "invented-iteration"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-sonnet-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 3,
+      "cacheReadInputTokens": 8400,
+      "cacheCreationInputTokens": 2250,
+      "webSearchRequests": 0,
+      "costUSD": 0.0213,
+      "contextWindow": 200000,
+      "maxOutputTokens": 32000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 2250,
+      "canonicalModel": "claude-sonnet-5-5",
+      "provider": "invented-pr",
+      "costBasis": "invd"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "invented-reason",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "OK",
+  "ttft_ms": 1500,
+  "type": "result",
+  "duration_ms": 2010,
+  "uuid": "beadfeed-face-4fed-8bee-deadbeefcafe",
+  "ttft_stream_ms": 1490,
+  "time_to_request_ms": 160,
+  "first_content_frame_ms": 1530,
+  "queued_turn_count": 0,
+  "result_index": 0
+}

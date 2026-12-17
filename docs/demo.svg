@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="294" font-family="monospace" font-size="13">
+  <rect width="100%" height="100%" fill="#1e1e1e"/>
+  <g fill="#e6e6e6" xml:space="preserve">
+  <text x="16" y="28">$ python -m failover_llm demo</text>
+  <text x="16" y="46"></text>
+  <text x="16" y="64">ok  ok-first                               answer from p1                           p1 1, p2 0</text>
+  <text x="16" y="82">ok  429-retry-after                        answer from p1                           p1 2, p2 0</text>
+  <text x="16" y="100">ok  503-retries-then-failover              answer from p2                           p1 3, p2 1</text>
+  <text x="16" y="118">ok  401-fails-over-at-once                 answer from p2                           p1 1, p2 1</text>
+  <text x="16" y="136">ok  400-stops-no-failover                  StopError                                p1 1, p2 0</text>
+  <text x="16" y="154">ok  truncated-200-one-retry-then-failover  answer from p2                           p1 2, p2 1</text>
+  <text x="16" y="172">ok  retry-after-past-deadline              answer from p2                           p1 1, p2 1</text>
+  <text x="16" y="190">ok  timeout-then-ok                        answer from p1                           p1 2, p2 0</text>
+  <text x="16" y="208">ok  slow-provider-hits-the-deadline        DeadlineExceeded                         p1 1, p2 0</text>
+  <text x="16" y="226">ok  circuit-opens-then-half-open-trial     answer from p2; answer from p2; answer f p1 4, p2 4</text>
+  <text x="16" y="244">ok  budget-left-for-one-call               answer from p1; BudgetExceeded           p1 1</text>
+  <text x="16" y="262"></text>
+  <text x="16" y="280">scenarios as expected: 11/11</text>
+  </g>
+</svg>

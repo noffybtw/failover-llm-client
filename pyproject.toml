@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=69,<90"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "failover-llm-client"
+version = "0.1.0"
+description = "One call interface over several LLM providers with retries, failover and a hard spending limit"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Yaroslav Kostyk" }]
+dependencies = []
+
+[project.optional-dependencies]
+anthropic = ["anthropic>=2.22,<3"]
+openai = ["openai>=3.72,<4"]
+dev = [
+  "hypothesis>=6.174.1,<7",
+  "pytest>=9.2,<10",
+  "pytest-socket>=0.8.1,<0.9",
+  "respx>=0.23.1,<0.24",
+  "ruff>=0.17.7,<0.18",
+]
+
+[project.scripts]
+failover-llm = "failover_llm.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.pytest.ini_options]
+addopts = "-q --disable-socket"
+testpaths = ["tests"]

@@ -1,0 +1,8 @@
+{
+  "sdk": "anthropic",
+  "version": "2.22.0",
+  "wheel_sha256": "0c32bd48c16284937c6965780c13ae0a4116e87c68edb91fe95aad726135d062",
+  "files_read": ["anthropic/_exceptions.py", "anthropic/_error_classes.py", "anthropic/_base_client.py", "anthropic/_response.py"],
+  "origin": "class names, base classes and attributes (status_code, response, response.headers, body) written after the SDK source, read only; no SDK code copied, the SDK is not installed",
+  "date": "2026-12-17"
+}

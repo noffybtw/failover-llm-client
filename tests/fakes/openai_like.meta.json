@@ -1,0 +1,8 @@
+{
+  "sdk": "openai",
+  "version": "3.72.0",
+  "wheel_sha256": "81a0b6989d73d526a3ea44db9cb2567655c84d137f94019e4eafdc2361790c1b",
+  "files_read": ["openai/_exceptions.py", "openai/_client.py", "openai/_base_client.py"],
+  "origin": "class names, base classes and attributes (status_code, response, response.headers, body) written after the SDK source, read only; no SDK code copied, the SDK is not installed",
+  "date": "2026-12-17"
+}

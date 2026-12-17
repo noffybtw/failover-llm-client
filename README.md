@@ -1,0 +1,73 @@
+# failover-llm-client - one call interface over several LLM providers with retries, failover and a hard spending limit
+
+![demo](docs/demo.svg)
+
+## What it does
+An app that calls an LLM has to survive rate limits, outages and broken replies without paying twice
+for the same mistake. This library takes a prompt and an ordered list of providers. It retries only
+errors that can pass on a retry, moves to the next provider on the rest, and never sends a request
+that a provider rejected as invalid to another one. Before every paid attempt it checks a shared
+ledger, so a call that could pass the spending limit is refused before it starts. Every attempt is
+logged as one JSON line.
+
+## Architecture
+```mermaid
+flowchart LR
+  C[call] --> B[budget check: calls and cost ledger, file lock]
+  B --> P1[provider 1]
+  P1 -->|429 / 5xx / timeout| RT[retry: backoff + jitter, Retry-After]
+  RT --> P1
+  P1 -->|still failing or auth error| CB[circuit open, cool-down]
+  CB --> P2[provider 2] --> P3[provider n]
+  P1 -->|400 invalid request| STOP[raise, no failover]
+  P1 & P2 & P3 --> LOG[attempt log JSONL] --> B2[ledger update]
+```
+`client.py` runs the loop; `classify.py` turns every failure into retry, failover or stop (one
+table, [docs/DECISIONS.md](docs/DECISIONS.md)); `backoff.py` plans the wait (Retry-After first, else
+full jitter, never past the call's deadline); `breaker.py` skips a provider that keeps failing until a
+cool-down has passed; `budget.py` reserves the worst case in a ledger file under `flock` before each
+metered attempt and books the actual cost after it; `events.py` writes the attempt log; `clock.py`
+makes all time injectable. No LLM decides anything here: the LLM is only what the providers call
+(`providers/claude_cli.py`, and adapters for injected Anthropic and OpenAI SDK clients).
+
+## Key decisions
+| Decision | Options considered | Why this one | Trade-off |
+|---|---|---|---|
+| Invalid request (`400`, `422`) stops the call | fail over on every error | the next provider would reject and bill the same request again | a provider that is wrong about "invalid" is not routed around |
+| An HTTP `200` whose body does not parse gets one retry, then failover | return what arrived; retry until the deadline | a cut-off answer is never handed to the caller, and a provider that keeps sending broken bodies is left quickly | one extra attempt per broken reply |
+| Reserve the worst case before each paid attempt, book the actual cost after | check the total after the call; count calls only | the limit holds even while calls run, and a crashed process leaves its reservation counted | the caller must give a real upper bound per attempt; a looser one refuses calls early |
+| One ledger file with `flock` across processes | an in-process counter; a database | several workers on one host share one limit with the standard library only | one host only; a busy lock refuses the attempt after a bounded wait |
+| Retry-After wins over the jitter but never crosses the deadline | always honour it; ignore it | the provider knows when it can take the request; a wait past the deadline would only delay the failover | a long Retry-After sends the call to the next provider at once |
+| SDK adapters take an injected client and read documented error attributes | depend on the SDKs; mock HTTP under them | the core stays standard-library only and both SDKs fit one classifier | the adapters were tested with fakes shaped after the SDK source, not against the live APIs |
+| SDK clients must have their own retries off | let both layers retry | retries inside the SDK would be billed without a reservation | the caller has to build the client with `max_retries=0` |
+
+## How quality is checked
+- Tests: unit (classification table, backoff, breaker, budget, client loop, scrub), contract (the claude-cli provider against an injected runner and a synthetic envelope, the SDK adapters against fake clients, the docs/LIVE.md commands as written against a fake `claude` on PATH), three hypothesis properties and the offline scenarios; all on a fake clock, offline; count in docs/RESULTS.md after the first run
+- Bad samples (tests/unit/test_bad_samples.py): a truncated HTTP `200` body is retried once, then failed over and never returned; a `400` from the first provider never reaches the second; two processes with budget left for one call: exactly one proceeds (a child process holding the lock, and a race of two processes behind a start barrier)
+- Properties (hypothesis, any sequence of provider outcomes): total spend never passes the limit; waits never exceed the deadline; a stop-class error is never sent to a second provider
+- Eval: no eval: the library makes no quality claim about answers, only about which provider is asked and what is spent
+- Cost and latency: live numbers: part two, not run yet (plan in [docs/LIVE.md](docs/LIVE.md)); costs there will be the API-equivalent cost reported by the Claude Code CLI; runs are made under a subscription, so it is not money paid, and the CLI adds its own system prompt, so a call costs more than a bare API call
+- CI: GitHub Actions, lint and tests, offline, no secrets
+
+## Failure modes and limits
+- Live numbers: part two, not run yet. Nothing in this repo has called a real provider: the claude-cli provider ran only against an injected runner and a fake `claude` script returning a synthetic envelope built from the key structure of a captured one; real exit codes, error envelopes and timings of the CLI are not seen here.
+- SDK adapters tested with fakes shaped after anthropic 2.22.0 / openai 3.72.0, not against the live APIs; the SDKs were read, not installed. Both versions build on `httpx2`; the tests use `httpx` responses and small stand-ins with the same attributes.
+- The limit holds only while each attempt's real cost stays within the caller's estimate; a higher reported cost is booked as reported and flagged, not prevented. The SDKs report tokens, not cost, so without a `cost_fn` every SDK attempt is booked at its estimate.
+- The ledger lock is a POSIX `flock` on a local file: one host, not a network file system, not Windows. The circuit breaker lives in one client object; separate processes do not share circuit state.
+- The two-process race test cannot prove that no race exists; the deterministic test is the one where a child process holds the lock.
+- The `x-should-retry` header that both SDKs obey is not read, and `408` / `409` are retried by this table's own choice; status codes outside the table fall back to the rules in docs/DECISIONS.md.
+- Tests ran on Linux with Python 3.12 only; CI and the pinned action SHAs were not run on a GitHub runner from this build.
+
+## Run it
+`pip install -e . && python -m failover_llm demo` (offline: the failover scenarios on a fake clock; prints the table and where the output went). `python examples/offline_chain.py` shows the API with two fake providers. Live, optional, capped: [docs/LIVE.md](docs/LIVE.md).
+
+## Stack
+- Python standard library only at runtime (`fcntl`, `json`, `subprocess`)
+- anthropic, openai - optional extras `[anthropic]` / `[openai]`: only declare the SDK for users of the adapters; the code never imports them
+- pytest, pytest-socket, hypothesis, respx, ruff - dev only (tests offline by force, properties, real `httpx` responses for the Retry-After test, lint and format)
+
+## How this was built
+Designed and reviewed by Yaroslav Kostyk; code written with Claude Code agents under review (see commit trailers).
+
+## License
+MIT
