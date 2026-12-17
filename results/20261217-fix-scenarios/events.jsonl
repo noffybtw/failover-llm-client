@@ -1,0 +1,31 @@
+{"attempt": 1, "call_id": "call1", "cost_usd": 0.0, "error_class": "ok", "outcome": "ok", "provider": "p1", "t_s": 0.0, "ts": "2026-12-01T00:00:00.000+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "call1", "cost_usd": 0.0, "error_class": "rate_limited", "outcome": "retry", "provider": "p1", "status": 429, "t_s": 0.0, "ts": "2026-12-01T00:00:00.000+00:00", "wait_s": 2.0}
+{"attempt": 2, "call_id": "call1", "cost_usd": 0.0, "error_class": "ok", "outcome": "ok", "provider": "p1", "t_s": 2.0, "ts": "2026-12-01T00:00:02.000+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "call1", "cost_usd": 0.0, "error_class": "server_error", "outcome": "retry", "provider": "p1", "status": 503, "t_s": 0.0, "ts": "2026-12-01T00:00:00.000+00:00", "wait_s": 0.073693}
+{"attempt": 2, "call_id": "call1", "cost_usd": 0.0, "error_class": "server_error", "outcome": "retry", "provider": "p1", "status": 503, "t_s": 0.073693, "ts": "2026-12-01T00:00:00.073+00:00", "wait_s": 0.290425}
+{"attempt": 3, "call_id": "call1", "cost_usd": 0.0, "error_class": "server_error", "outcome": "failover", "provider": "p1", "status": 503, "t_s": 0.364119, "ts": "2026-12-01T00:00:00.364+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "call1", "cost_usd": 0.0, "error_class": "ok", "outcome": "ok", "provider": "p2", "t_s": 0.364119, "ts": "2026-12-01T00:00:00.364+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "call1", "cost_usd": 0.0, "error_class": "auth", "outcome": "failover", "provider": "p1", "status": 401, "t_s": 0.0, "ts": "2026-12-01T00:00:00.000+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "call1", "cost_usd": 0.0, "error_class": "ok", "outcome": "ok", "provider": "p2", "t_s": 0.0, "ts": "2026-12-01T00:00:00.000+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "call1", "cost_usd": 0.0, "error_class": "invalid_request", "outcome": "stop", "provider": "p1", "status": 400, "t_s": 0.0, "ts": "2026-12-01T00:00:00.000+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "call1", "cost_usd": 0.0, "error_class": "bad_response", "outcome": "retry", "provider": "p1", "status": 200, "t_s": 0.0, "ts": "2026-12-01T00:00:00.000+00:00", "wait_s": 0.084991}
+{"attempt": 2, "call_id": "call1", "cost_usd": 0.0, "error_class": "bad_response", "outcome": "failover", "provider": "p1", "status": 200, "t_s": 0.084991, "ts": "2026-12-01T00:00:00.084+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "call1", "cost_usd": 0.0, "error_class": "ok", "outcome": "ok", "provider": "p2", "t_s": 0.084991, "ts": "2026-12-01T00:00:00.084+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "call1", "cost_usd": 0.0, "error_class": "rate_limited", "outcome": "failover", "provider": "p1", "status": 429, "t_s": 0.0, "ts": "2026-12-01T00:00:00.000+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "call1", "cost_usd": 0.0, "error_class": "ok", "outcome": "ok", "provider": "p2", "t_s": 0.0, "ts": "2026-12-01T00:00:00.000+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "call1", "cost_usd": 0.0, "error_class": "timeout", "outcome": "retry", "provider": "p1", "status": null, "t_s": 5.0, "ts": "2026-12-01T00:00:05.000+00:00", "wait_s": 0.493069}
+{"attempt": 2, "call_id": "call1", "cost_usd": 0.0, "error_class": "ok", "outcome": "ok", "provider": "p1", "t_s": 6.493069, "ts": "2026-12-01T00:00:06.493+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "call1", "cost_usd": 0.0, "error_class": "timeout", "outcome": "failover", "provider": "p1", "status": null, "t_s": 20.0, "ts": "2026-12-01T00:00:20.000+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "call1", "cost_usd": 0.0, "error_class": "deadline", "outcome": "deadline", "provider": "p2", "t_s": 20.0, "ts": "2026-12-01T00:00:20.000+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "call1", "cost_usd": 0.0, "error_class": "server_error", "outcome": "retry", "provider": "p1", "status": 503, "t_s": 0.0, "ts": "2026-12-01T00:00:00.000+00:00", "wait_s": 0.110207}
+{"attempt": 2, "call_id": "call1", "cost_usd": 0.0, "error_class": "server_error", "outcome": "retry", "provider": "p1", "status": 503, "t_s": 0.110207, "ts": "2026-12-01T00:00:00.110+00:00", "wait_s": 0.256178}
+{"attempt": 3, "call_id": "call1", "cost_usd": 0.0, "error_class": "server_error", "outcome": "failover", "provider": "p1", "status": 503, "t_s": 0.366385, "ts": "2026-12-01T00:00:00.366+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "call1", "cost_usd": 0.0, "error_class": "ok", "outcome": "ok", "provider": "p2", "t_s": 0.366385, "ts": "2026-12-01T00:00:00.366+00:00", "wait_s": 0.0}
+{"attempt": 0, "call_id": "call2", "cost_usd": 0.0, "error_class": "circuit_open", "outcome": "skipped", "provider": "p1", "t_s": 0.0, "ts": "2026-12-01T00:00:00.366+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "call2", "cost_usd": 0.0, "error_class": "ok", "outcome": "ok", "provider": "p2", "t_s": 0.0, "ts": "2026-12-01T00:00:00.366+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "call3", "cost_usd": 0.0, "error_class": "server_error", "outcome": "failover", "provider": "p1", "status": 503, "t_s": 0.0, "ts": "2026-12-01T00:00:31.366+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "call3", "cost_usd": 0.0, "error_class": "ok", "outcome": "ok", "provider": "p2", "t_s": 0.0, "ts": "2026-12-01T00:00:31.366+00:00", "wait_s": 0.0}
+{"attempt": 0, "call_id": "call4", "cost_usd": 0.0, "error_class": "circuit_open", "outcome": "skipped", "provider": "p1", "t_s": 0.0, "ts": "2026-12-01T00:00:31.366+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "call4", "cost_usd": 0.0, "error_class": "ok", "outcome": "ok", "provider": "p2", "t_s": 0.0, "ts": "2026-12-01T00:00:31.366+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "call1", "cost_usd": 0.03, "error_class": "ok", "outcome": "ok", "provider": "p1", "t_s": 0.0, "ts": "2026-12-01T00:00:00.000+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "call2", "cost_usd": 0.0, "error_class": "budget", "outcome": "refused", "provider": "p1", "t_s": 0.0, "ts": "2026-12-01T00:00:00.000+00:00", "wait_s": 0.0}
