@@ -127,9 +127,11 @@ def test_live_run_refuses_an_api_key_and_a_cap_above_ten(tmp_path):
         )
 
 
-def test_live_md_says_not_run_yet_and_names_the_cap():
+def test_live_md_says_when_it_ran_and_names_the_cap():
     text = (ROOT / "docs" / "LIVE.md").read_text()
-    assert "not run yet" in text and re.search(r"cap of ten", text)
+    assert text.startswith("# Live run (part two) - run on 2026-12-17\n")
+    assert "not run yet" not in text and re.search(r"cap of ten", text)
+    assert "## What happened" in text
 
 
 AUTH_ENVELOPE = (CAPTURED / "claude-cli-error-auth.json").read_text()

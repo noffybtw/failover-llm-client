@@ -1,0 +1,27 @@
+{
+  "calls": 11,
+  "answered": 10,
+  "answered_by_claude_cli": 10,
+  "refused_by_budget": 1,
+  "counted_cli_attempts": 10,
+  "cli_envelopes": 10,
+  "cli_attempts_without_cost": 0,
+  "ledger_total_usd": 0.025711,
+  "sum_reported_cost_usd": 0.025711,
+  "ledger_equals_reported": true,
+  "failover_latency_s": [
+    0.436777,
+    0.029406,
+    0.006546,
+    0.002588,
+    0.004242,
+    0.004671,
+    0.004843,
+    0.032613,
+    0.004932,
+    0.002574
+  ],
+  "failover_latency_p50_s": 0.004887,
+  "failover_latency_max_s": 0.436777,
+  "cost_note": "API-equivalent cost reported by the claude CLI under a subscription, not money paid"
+}

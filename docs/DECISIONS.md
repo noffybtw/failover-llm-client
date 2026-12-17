@@ -100,6 +100,18 @@ and `status_code` interface) and small stand-ins, not the SDK's own objects.
 - Dev: pytest, pytest-socket (no network in tests), hypothesis (the three properties), respx (real
   `httpx` responses for the Retry-After header test), ruff.
 
+## Why the live run uses [always-failing fake -> claude-cli]
+The real provider's errors (a `429`, a `5xx`, a timeout) cannot be ordered on demand, and a run that waited for one
+would spend calls from a cap of ten without any guarantee that it ever sees one. So the live chain puts a fake
+provider first that fails every attempt with a retryable `503`, and the one real provider, claude-cli, second.
+Every call then has to go through the retry, the backoff, the failover and the circuit breaker before a real
+process starts, and the ledger sees only real, counted attempts. What the run can show: the failover path and the
+call cap work once against the real CLI on a subscription, that the ledger total matches the costs the CLI
+reports, and what the client itself adds before the first real attempt. What it cannot show: how a real provider
+fails (its status codes, its `Retry-After`, its timeouts), how a real SDK client behaves, or what a second process
+does to the ledger; those stay tested with fakes. Because the fake's circuit opens after three failures, most calls
+skip it, so the median latency measures a skipped provider and the maximum the first call's retry wait.
+
 ## Exceptions to the template
 - No `replay` provider: the client wraps providers rather than replaying recordings; the fake
   provider scripts outcomes on the fake clock instead.

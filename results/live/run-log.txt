@@ -1,0 +1,100 @@
+Live run of docs/LIVE.md on 2026-12-17: command output of the job log.
+All times (the `=== HH:MM:SS` stamps) are UTC. The job log cuts lines at 160 characters; the longest line in
+this run is 155 characters, so no line here was cut.
+Left out (not copied anywhere): the line naming the login used (no secret in it), the work directory line, the
+git line (it printed the commit, 2a54b8f), the pip line, the lines naming the python and claude paths, and the
+final DONE line. Everything else from the first `===` line on is below, unchanged.
+Code that ran: 2a54b8f, Claude Code CLI 2.1.318, model claude-sonnet-5-5, subscription login (not the paid API).
+------------------------------------------------------------------------
+=== 20:05:20 python -m failover_llm live-run --out results/live --calls 10 --budget-calls 10 --max-cost-usd 0.25 --budget-usd 2.5 --model claude-sonnet-5-5
+{
+  "calls": 10,
+  "answered": 10,
+  "answered_by_claude_cli": 10,
+  "refused_by_budget": 0,
+  "counted_cli_attempts": 10,
+  "cli_envelopes": 10,
+  "cli_attempts_without_cost": 0,
+  "ledger_total_usd": 0.025711,
+  "sum_reported_cost_usd": 0.025711,
+  "ledger_equals_reported": true,
+  "failover_latency_s": [
+    0.436777,
+    0.029406,
+    0.006546,
+    0.002588,
+    0.004242,
+    0.004671,
+    0.004843,
+    0.032613,
+    0.004932,
+    0.002574
+  ],
+  "failover_latency_p50_s": 0.004887,
+  "failover_latency_max_s": 0.436777,
+  "cost_note": "API-equivalent cost reported by the claude CLI under a subscription, not money paid"
+}
+live output written to results/live
+=== rc=0 ledger_rows=20
+=== first command rc=0: all ten calls answered
+=== 20:05:58 python -m failover_llm live-run --out results/live --calls 1 --budget-calls 10 --max-cost-usd 0.25 --budget-usd 2.5 --model claude-sonnet-5-5
+{
+  "calls": 11,
+  "answered": 10,
+  "answered_by_claude_cli": 10,
+  "refused_by_budget": 1,
+  "counted_cli_attempts": 10,
+  "cli_envelopes": 10,
+  "cli_attempts_without_cost": 0,
+  "ledger_total_usd": 0.025711,
+  "sum_reported_cost_usd": 0.025711,
+  "ledger_equals_reported": true,
+  "failover_latency_s": [
+    0.436777,
+    0.029406,
+    0.006546,
+    0.002588,
+    0.004242,
+    0.004671,
+    0.004843,
+    0.032613,
+    0.004932,
+    0.002574
+  ],
+  "failover_latency_p50_s": 0.004887,
+  "failover_latency_max_s": 0.436777,
+  "cost_note": "API-equivalent cost reported by the claude CLI under a subscription, not money paid"
+}
+live output written to results/live
+=== rc=1 ledger_rows=20
+=== over-the-cap command rc=1, claude-cli attempts started by it: 0 (expected: rc=1 and 0, refused by the ledger)
+=== e-mail left in results/live (expect none):
+=== grep rc=1 (1 = none)
+=== envelopes (CLI processes that returned): 10
+{
+  "calls": 11,
+  "answered": 10,
+  "answered_by_claude_cli": 10,
+  "refused_by_budget": 1,
+  "counted_cli_attempts": 10,
+  "cli_envelopes": 10,
+  "cli_attempts_without_cost": 0,
+  "ledger_total_usd": 0.025711,
+  "sum_reported_cost_usd": 0.025711,
+  "ledger_equals_reported": true,
+  "failover_latency_s": [
+    0.436777,
+    0.029406,
+    0.006546,
+    0.002588,
+    0.004242,
+    0.004671,
+    0.004843,
+    0.032613,
+    0.004932,
+    0.002574
+  ],
+  "failover_latency_p50_s": 0.004887,
+  "failover_latency_max_s": 0.436777,
+  "cost_note": "API-equivalent cost reported by the claude CLI under a subscription, not money paid"
+}
