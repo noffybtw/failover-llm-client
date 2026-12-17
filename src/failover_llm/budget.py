@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import fcntl
 import json
+import os
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -28,6 +29,11 @@ class BudgetExceeded(Exception):
 
 class BudgetLocked(Exception):
     """The ledger lock was not free within lock_timeout_s; the attempt was not made."""
+
+
+class LedgerError(ValueError):
+    """The ledger cannot be trusted as it is (a malformed row, or an id that is already there);
+    nothing was reserved and the attempt was not made."""
 
 
 def to_micros(usd: float) -> int:
@@ -60,11 +66,14 @@ class Totals:
 def totals_of(entries: list[dict[str, Any]]) -> Totals:
     reserved: dict[str, int] = {}
     settled: dict[str, int] = {}
-    for e in entries:
-        if e.get("op") == "reserve":
-            reserved[e["id"]] = to_micros(e["max_cost_usd"])
-        elif e.get("op") == "settle":
-            settled[e["id"]] = to_micros(e["cost_usd"])
+    for n, e in enumerate(entries, 1):
+        try:
+            if e.get("op") == "reserve":
+                reserved[e["id"]] = to_micros(e["max_cost_usd"])
+            elif e.get("op") == "settle":
+                settled[e["id"]] = to_micros(e["cost_usd"])
+        except (AttributeError, KeyError, TypeError, ValueError):
+            raise LedgerError(f"ledger row {n} is malformed; repair the file by hand") from None
     committed = sum(settled.get(k, v) for k, v in reserved.items())
     return Totals(len(reserved), committed, sum(1 for k in reserved if k not in settled))
 
@@ -90,7 +99,8 @@ class Budget:
         self.poll_s = poll_s
 
     @contextmanager
-    def _locked(self) -> Iterator[IO[str]]:
+    def _locked(self, max_wait_s: float | None = None) -> Iterator[IO[str]]:
+        limit = self.lock_timeout_s if max_wait_s is None else min(self.lock_timeout_s, max_wait_s)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.path.open("a+", encoding="utf-8") as fh:
             start = self.clock.monotonic()
@@ -99,11 +109,11 @@ class Budget:
                     fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
                     break
                 except BlockingIOError:
-                    if self.clock.monotonic() - start >= self.lock_timeout_s:
-                        raise BudgetLocked(
-                            f"ledger lock busy for {self.lock_timeout_s} s"
-                        ) from None
-                    self.clock.sleep(self.poll_s)
+                    if self.clock.monotonic() - start >= limit:
+                        raise BudgetLocked(f"ledger lock busy for {limit} s") from None
+                    self.clock.sleep(
+                        min(self.poll_s, max(0.0, limit - (self.clock.monotonic() - start)))
+                    )
             try:
                 yield fh
             finally:
@@ -111,19 +121,46 @@ class Budget:
 
     def _read_entries(self, fh: IO[str]) -> list[dict[str, Any]]:
         fh.seek(0)
-        return [json.loads(line) for line in fh if line.strip()]
+        entries = []
+        for n, line in enumerate(fh, 1):
+            if not line.strip():
+                continue
+            try:
+                entry = json.loads(line)
+            except ValueError:
+                raise LedgerError(
+                    f"ledger row {n} is not JSON (a torn write?); repair the file by hand"
+                ) from None
+            if not isinstance(entry, dict):
+                raise LedgerError(f"ledger row {n} is malformed; repair the file by hand")
+            entries.append(entry)
+        return entries
 
     def _append(self, fh: IO[str], entry: dict[str, Any]) -> None:
         fh.seek(0, 2)
         fh.write(json.dumps(entry, sort_keys=True) + "\n")
         fh.flush()
+        os.fsync(fh.fileno())
 
-    def reserve(self, *, provider: str, call_id: str, attempt: int, max_cost_usd: float) -> Ticket:
-        """`attempt` numbers the attempts of one call across all providers (ids must not repeat)."""
+    def reserve(
+        self,
+        *,
+        provider: str,
+        call_id: str,
+        attempt: int,
+        max_cost_usd: float,
+        max_wait_s: float | None = None,
+    ) -> Ticket:
+        """`attempt` numbers the attempts of one call across all providers. An id that is already
+        in the ledger is refused (LedgerError): every counted attempt needs its own row.
+        `max_wait_s` caps the lock wait below lock_timeout_s (the caller's time left)."""
         want = to_micros(max_cost_usd)
         entry_id = f"{call_id}-{attempt}"
-        with self._locked() as fh:
-            t = totals_of(self._read_entries(fh))
+        with self._locked(max_wait_s) as fh:
+            entries = self._read_entries(fh)
+            t = totals_of(entries)
+            if any(e.get("op") == "reserve" and e.get("id") == entry_id for e in entries):
+                raise LedgerError(f"ledger id {entry_id} is already there; nothing reserved")
             if t.calls + 1 > self.max_calls:
                 raise BudgetExceeded(f"call cap {self.max_calls} reached ({t.calls} counted)")
             if t.committed_micros + want > self.max_micros:

@@ -11,7 +11,7 @@ from collections.abc import Callable
 from typing import Any
 
 from ..classify import classify_exception
-from .anthropic_sdk import refuse_sdk_retries
+from .anthropic_sdk import cost_of, refuse_sdk_retries
 from .base import ProviderFailure, Reply
 
 
@@ -54,5 +54,5 @@ class OpenAIProvider:
         if not isinstance(content, str):
             raise ProviderFailure("bad_response", status=200, detail="completion without text")
         model = getattr(resp, "model", None)
-        cost = self.cost_fn(getattr(resp, "usage", None)) if self.cost_fn else None
+        cost = cost_of(self.cost_fn, resp)
         return Reply(content, model if isinstance(model, str) else self.model, cost)

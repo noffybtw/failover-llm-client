@@ -1,8 +1,9 @@
 """Named failover scenarios on a fake clock: the offline demo and the scenario table in
 docs/RESULTS.md.
 
-Each scenario builds its own clock, fake providers, ledger and client (seeded RNG), runs one or more
-calls and compares what happened with what it expects. Output is byte-for-byte reproducible.
+Each scenario builds its own clock, fake providers, ledger and client (seeded RNG for the jitter,
+call ids numbered per scenario instead of random ones), runs one or more calls and compares what
+happened with what it expects. Output is byte-for-byte reproducible.
 """
 
 from __future__ import annotations
@@ -23,6 +24,19 @@ from .providers.fake import Body, FakeProvider, Http, Ok, Timeout
 TRUNCATED_BODY = '{"text": "The answer is forty-tw'  # tests/bad_samples/truncated_200_body.json
 
 
+class NumberedClient(FailoverClient):
+    """Call ids `call1`, `call2`, ... so the scenario files are reproducible (the library's ids come
+    from OS entropy)."""
+
+    def __init__(self, *args: Any, **kw: Any):
+        super().__init__(*args, **kw)
+        self.calls_made = 0
+
+    def _new_call_id(self) -> str:
+        self.calls_made += 1
+        return f"call{self.calls_made}"
+
+
 class Run:
     def __init__(self, name: str, out: Path, *, deadline_s: float = 60.0, threshold: int = 3):
         self.name = name
@@ -41,7 +55,7 @@ class Run:
         return p
 
     def client(self, budget: Budget | None = None) -> FailoverClient:
-        return FailoverClient(
+        return NumberedClient(
             self.providers,
             clock=self.clock,
             budget=budget,

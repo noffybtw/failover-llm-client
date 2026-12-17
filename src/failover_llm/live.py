@@ -2,8 +2,10 @@
 
 Measured per call: the added latency of the failover path (call start -> first claude-cli attempt),
 whether the call was answered, and what the CLI reported as cost. The run ends with a summary that
-compares the ledger total with the sum of the costs the CLI reported. Every file is written through
-`scrub`, so session ids, uuids and e-mail addresses never reach disk.
+compares the ledger total with the sum of the costs the CLI reported. The run stops after the first
+call that was not answered (its row is kept). calls.jsonl, events.jsonl, envelopes.jsonl and
+summary.json are written through `scrub`, so session ids, uuids and e-mail addresses never reach
+disk; ledger.jsonl holds no provider text.
 """
 
 from __future__ import annotations
@@ -26,6 +28,14 @@ from .providers.claude_cli import ClaudeCliProvider
 from .providers.fake import FakeProvider
 
 HARD_CAP = 10  # counted claude-cli attempts for the whole live run (plan card)
+# Each of these switches the CLI to paid or third-party auth (names from the Claude Code docs).
+PAID_AUTH_VARS = (
+    "ANTHROPIC_API_KEY",
+    "ANTHROPIC_AUTH_TOKEN",
+    "ANTHROPIC_BASE_URL",
+    "CLAUDE_CODE_USE_BEDROCK",
+    "CLAUDE_CODE_USE_VERTEX",
+)
 PROMPTS = [
     "Reply with exactly one word: the colour of a clear daytime sky.",
     "Reply with exactly one word: the opposite of cold.",
@@ -75,9 +85,11 @@ class EnvelopeRecorder:
 
 
 def refuse_api_key(environ: dict[str, str]) -> None:
-    if environ.get("ANTHROPIC_API_KEY"):
+    found = [name for name in PAID_AUTH_VARS if environ.get(name)]
+    if found:
         raise SystemExit(
-            "ANTHROPIC_API_KEY is set: the live run uses the CLI login only; nothing run"
+            f"{', '.join(found)} set: the live run uses the CLI subscription login only;"
+            " nothing run"
         )
 
 
@@ -150,6 +162,8 @@ def run_live(
             row["failover_latency_s"] = round(cli.starts[cli_before] - start, 6)
         row["elapsed_s"] = round(clock.monotonic() - start, 6)
         append_jsonl(out / "calls.jsonl", row)
+        if not row["answered"]:
+            break  # stop at the first error: a human looks before more paid attempts start
     summary = summarize(out)
     (out / "summary.json").write_text(json.dumps(scrub(summary), indent=2) + "\n", encoding="utf-8")
     return summary

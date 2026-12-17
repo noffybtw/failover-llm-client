@@ -93,3 +93,24 @@ def test_fake_meta_files_name_the_sdk_versions_read():
         meta = json.loads((ROOT / "tests" / "fakes" / f"{name}.meta.json").read_text())
         assert (meta["sdk"], meta["version"]) == (sdk, version)
         assert meta["files_read"] and "no SDK code copied" in meta["origin"]
+
+
+@pytest.mark.parametrize("sdk", ["anthropic", "openai"])
+def test_a_failing_cost_fn_keeps_the_paid_answer(tmp_path, clock, sdk):
+    from failover_llm import Budget
+    from failover_llm.providers.fake import FakeProvider, Ok
+
+    def broken_cost_fn(usage):
+        raise AttributeError("usage has no output_tokens")
+
+    if sdk == "anthropic":
+        client = A.FakeAnthropicClient([A.message("paid answer")])
+        p1 = AnthropicProvider(client, "m", name="p1", cost_fn=broken_cost_fn)
+    else:
+        client = O.FakeOpenAIClient([O.completion("paid answer")])
+        p1 = OpenAIProvider(client, "m", name="p1", cost_fn=broken_cost_fn)
+    p2 = FakeProvider("p2", [Ok("second answer", cost_usd=0.02)], clock, metered=True)
+    b = Budget(tmp_path / "ledger.jsonl", max_calls=5, max_cost_usd=1.0, clock=clock)
+    r = make_client(clock, [p1, p2], budget=b).call("q", max_cost_usd=0.1)
+    assert (r.provider, r.text, r.reply_cost_usd, p2.prompts) == ("p1", "paid answer", None, [])
+    assert (b.totals().calls, b.totals().committed_usd) == (1, 0.1)  # booked at the estimate

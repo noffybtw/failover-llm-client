@@ -75,3 +75,17 @@ def test_breaker_open_on_every_provider_means_no_attempt(clock):
     with pytest.raises(AllProvidersFailed):
         c.call("q", max_cost_usd=0.0)
     assert len(p1.prompts) == n == 1
+
+
+def test_full_jitter_draws_from_zero_to_the_top_of_the_window():
+    class Recorder:
+        def __init__(self):
+            self.calls = []
+
+        def uniform(self, a, b):
+            self.calls.append((a, b))
+            return 0.123
+
+    p, rng = BackoffPolicy(base_s=0.5, cap_s=4.0), Recorder()
+    assert [p.jitter(n, rng) for n in (0, 1, 2, 3, 6)] == [0.123] * 5
+    assert rng.calls == [(0.0, 0.5), (0.0, 1.0), (0.0, 2.0), (0.0, 4.0), (0.0, 4.0)]

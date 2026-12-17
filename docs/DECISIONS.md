@@ -55,8 +55,20 @@ the deadline is the only limit.
   its estimate. A reported cost above the estimate is booked as reported and flagged
   `over_estimate`: the limit holds only while the estimate is a real upper bound.
 - Amounts are integer micro-dollars inside, so the comparison with the limit is exact.
-- Waiting for the lock is bounded (`lock_timeout_s`, polled on the injected clock); a busy lock refuses
-  the attempt (`BudgetLocked`) instead of hanging.
+- Waiting for the lock is bounded (`lock_timeout_s`, polled on the injected clock, and never longer
+  than the call's time left); a busy lock refuses the attempt (`BudgetLocked`) instead of hanging.
+  If the wait used up the time left, the call ends with `DeadlineExceeded`; the clock is read again
+  after the reservation, so an attempt never starts at or after the deadline, and its timeout is the
+  time left after the wait.
+- Every ledger row has its own id (call id plus the attempt number of the call). Call ids come from
+  OS entropy, never from the jitter RNG (a seeded RNG would repeat them in every run), and a
+  reservation whose id is already in the ledger is refused, so every counted attempt has a row.
+- A busy lock when the cost is booked after an answer does not lose the answer: the reservation
+  stays counted at its estimate and the attempt event carries `settle_locked`.
+- Each row is flushed and `fsync`ed. A row that does not parse (a torn last line after a kill) or
+  lacks a field stops every later reservation with a one-line error naming the row: the ledger fails
+  closed and has to be repaired by hand.
+- A `claude` binary that cannot start counts as an attempt but is booked at zero: no process ran.
 - Only providers marked `metered` are counted. The fake provider is not, so the live chain's
   always-failing first provider does not use up the cap of ten claude-cli attempts.
 - A refusal ends the call; a cheaper provider later in the chain is not tried.
@@ -80,7 +92,8 @@ and `status_code` interface) and small stand-ins, not the SDK's own objects.
   `allow_sdk_retries=True` is passed.
 - anthropic 2.22.0 returns the body as a plain `str` when it is not JSON and strict response
   validation is off (`_response.py`); the adapter treats any non-message reply as `bad_response`.
-- The SDKs report tokens, not cost; without a `cost_fn` the ledger keeps the estimate.
+- The SDKs report tokens, not cost; without a `cost_fn` the ledger keeps the estimate. A `cost_fn`
+  that raises gives an unknown cost too: the answer is kept, never failed over.
 
 ## Dependencies
 - Runtime: standard library only.

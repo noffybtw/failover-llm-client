@@ -5,7 +5,9 @@ import json
 import pytest
 from conftest import make_client
 
-from failover_llm import Budget, BudgetExceeded, BudgetLocked
+from failover_llm import AllProvidersFailed, Budget, BudgetExceeded, BudgetLocked
+from failover_llm.budget import LedgerError
+from failover_llm.providers.base import Reply
 from failover_llm.providers.fake import FakeProvider, Http, Ok
 
 
@@ -108,3 +110,92 @@ def test_lock_held_by_another_open_file_times_out_on_the_fake_clock(tmp_path, cl
         fcntl.flock(other, fcntl.LOCK_UN)
     assert clock.slept == [0.5] * 4
     b.reserve(provider="p", call_id="a", attempt=1, max_cost_usd=0.1)
+
+
+def test_a_seeded_rng_in_every_run_still_gets_new_ledger_ids(tmp_path, clock):
+    import random
+
+    from failover_llm import FailoverClient
+
+    p = FakeProvider("paid", [Ok("x", cost_usd=0.05)], clock, metered=True)
+    outcomes = []
+    for _ in range(5):  # five runs (or workers) with the same seed on one ledger
+        b = budget(tmp_path, clock, calls=2, usd=0.10)
+        c = FailoverClient([p], clock=clock, budget=b, rng=random.Random(7))
+        try:
+            c.call("q", max_cost_usd=0.05)
+            outcomes.append("answered")
+        except BudgetExceeded:
+            outcomes.append("refused")
+    assert outcomes == ["answered"] * 2 + ["refused"] * 3
+    assert len(p.prompts) == 2 and sum(p.spent_usd) <= 0.10
+    assert (b.totals().calls, b.totals().committed_usd) == (2, 0.1)
+
+
+def test_an_id_already_in_the_ledger_is_refused(tmp_path, clock):
+    b = budget(tmp_path, clock)
+    b.reserve(provider="p", call_id="same", attempt=1, max_cost_usd=0.1)
+    with pytest.raises(LedgerError, match="already there"):
+        b.reserve(provider="p", call_id="same", attempt=1, max_cost_usd=0.1)
+    assert b.totals().calls == 1
+    assert len((tmp_path / "ledger.jsonl").read_text().splitlines()) == 1
+
+
+@pytest.mark.parametrize(
+    "row", ['{"op": "reser', '{"op": "reserve"}', '["reserve"]', '{"op": "settle", "id": 1}']
+)
+def test_a_malformed_ledger_row_is_a_one_line_error_at_the_cli(tmp_path, monkeypatch, capsys, row):
+    from failover_llm.cli import main
+    from failover_llm.live import PAID_AUTH_VARS
+
+    for name in PAID_AUTH_VARS:
+        monkeypatch.delenv(name, raising=False)
+    out = tmp_path / "live"
+    out.mkdir()
+    (out / "ledger.jsonl").write_text(row + "\n")
+    argv = ["live-run", "--out", str(out), "--calls", "1", "--budget-calls", "1"]
+    argv += ["--max-cost-usd", "0.1", "--budget-usd", "1", "--base-delay-s", "0"]
+    argv += ["--model", "m"]
+    monkeypatch.setenv("PATH", str(tmp_path / "no-bin"))  # no `claude` could start anyway
+    assert main(argv) == 2
+    err = capsys.readouterr().err
+    assert err.count("\n") == 1 and "ledger row 1" in err and "Traceback" not in err
+
+
+def test_a_binary_that_cannot_start_is_counted_but_booked_at_zero(tmp_path, clock):
+    from failover_llm.providers.claude_cli import ClaudeCliProvider
+
+    def runner(argv, **kw):
+        raise FileNotFoundError(argv[0])
+
+    cli = ClaudeCliProvider(runner=runner, workdir_factory=lambda: str(tmp_path))
+    b = budget(tmp_path, clock)
+    with pytest.raises(AllProvidersFailed):
+        make_client(clock, [cli], budget=b).call("q", max_cost_usd=0.25)
+    assert (b.totals().calls, b.totals().committed_usd, b.totals().open_reservations) == (1, 0, 0)
+
+
+def test_a_busy_lock_at_settle_keeps_the_paid_answer_and_logs_it(tmp_path, clock):
+    import fcntl
+
+    ledger = tmp_path / "ledger.jsonl"
+    held = []
+
+    class Paid:
+        name, model, metered = "paid", "m", True
+
+        def complete(self, prompt, *, system, timeout_s):
+            fh = ledger.open("a")
+            fcntl.flock(fh, fcntl.LOCK_EX)  # another worker takes the lock while the call runs
+            held.append(fh)
+            return Reply("paid answer", "m", 0.01)
+
+    b = budget(tmp_path, clock, lock_timeout_s=1.0)
+    c = make_client(clock, [Paid()], budget=b)
+    r = c.call("q", max_cost_usd=0.1)
+    fcntl.flock(held[0], fcntl.LOCK_UN)
+    held[0].close()
+    assert (r.text, r.cost_usd) == ("paid answer", 0.1)  # booked at the estimate
+    assert [(e["outcome"], e.get("settle_locked")) for e in c.events.events] == [("ok", True)]
+    t = b.totals()
+    assert (t.calls, t.committed_usd, t.open_reservations) == (1, 0.1, 1)

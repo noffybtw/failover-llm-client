@@ -2,7 +2,7 @@
 
 from .backoff import BackoffPolicy
 from .breaker import CircuitBreaker
-from .budget import Budget, BudgetExceeded, BudgetLocked
+from .budget import Budget, BudgetExceeded, BudgetLocked, LedgerError
 from .classify import Action, classify
 from .client import (
     AllProvidersFailed,
@@ -32,6 +32,7 @@ __all__ = [
     "FailoverClient",
     "FailoverError",
     "FakeClock",
+    "LedgerError",
     "ProviderFailure",
     "Reply",
     "StopError",

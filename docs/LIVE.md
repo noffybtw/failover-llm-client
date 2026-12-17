@@ -5,8 +5,9 @@ Ten calls through the chain [fake provider that always fails with a retryable 50
 yet; the commands are tested as written against a fake `claude` script (tests/contract/test_live.py).
 
 ## Commands
-Run from a fresh clone, with the Claude Code CLI logged in through a subscription (no
-`ANTHROPIC_API_KEY` in the environment: the command refuses to start when it is set).
+Run from a fresh clone, with the Claude Code CLI logged in through a subscription. The command
+refuses to start when any of `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_BASE_URL`,
+`CLAUDE_CODE_USE_BEDROCK` or `CLAUDE_CODE_USE_VERTEX` is set (paid or third-party auth).
 
 ```bash
 pip install -e .
@@ -15,17 +16,22 @@ python -m failover_llm live-run --out results/live --calls 1 --budget-calls 10 -
 grep -rEl '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}' results/live
 ```
 
-- The first command makes the ten calls and exits 0 when all ten were answered.
-- The second command is the over-the-cap check: the eleventh call is refused by the ledger before
-  any claude-cli process starts, so it exits 1 and the ledger still holds ten counted attempts.
-- The grep must print nothing: every stored file is written through `scrub` (e-mail addresses
-  masked as `<email>`, `session_id` and `uuid` replaced by fixed placeholders).
+- The first command makes the ten calls and exits 0 when all ten were answered. It stops after the
+  first call that was not answered (exit 1; the rows written so far are kept).
+- Run the second command only when the first exited 0. It is the over-the-cap check: the eleventh
+  call is refused by the ledger before any claude-cli process starts, so it exits 1 and the ledger
+  still holds ten counted attempts.
+- The grep must print nothing: `calls.jsonl`, `events.jsonl`, `envelopes.jsonl` and `summary.json`
+  are written through `scrub` (e-mail addresses masked as `<email>`, the values of the keys
+  `session_id` and `uuid` replaced by fixed placeholders; an id inside free text is not masked).
+  `ledger.jsonl` is written without it and holds no provider text (ids, provider names, costs, times).
 - Never change `--out`: the ledger file `results/live/ledger.jsonl` is the cap; a new file is a new cap.
 
 ## Rules
 - Cap: ten counted claude-cli attempts in all (`--budget-calls` cannot be set above ten). A retry of
   a claude-cli attempt counts too, so fewer than ten calls may be answered; that is reported, not
-  hidden.
+  hidden. One counted attempt is one `claude` process, including any API retries the CLI makes
+  inside it. A `claude` binary that cannot start counts as an attempt and is booked at zero.
 - Each attempt reserves the caller's worst case (`--max-cost-usd`) before it starts; the cost the CLI
   reports (`total_cost_usd`) replaces the reservation after the attempt.
 - The fake provider is free and not counted. It fails each attempt with a 503, so the first calls pay

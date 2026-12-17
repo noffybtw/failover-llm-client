@@ -79,3 +79,17 @@ def test_status_code_attribute_and_retry_after_header():
     exc.response = type("R", (), {"headers": {"retry-after": "4"}})()
     f = classify_exception(exc)
     assert (f.error_class, f.status, f.retry_after_s) == ("rate_limited", 429, 4.0)
+
+
+def test_an_sdk_429_with_an_http_date_retry_after_uses_the_wall_clock():
+    from email.utils import formatdate
+    from types import SimpleNamespace
+
+    class RateLimitError(Exception):
+        status_code = 429
+        response = SimpleNamespace(
+            headers={"retry-after": formatdate(FAKE_WALL_START + 30, usegmt=True)}
+        )
+
+    f = classify_exception(RateLimitError(), lambda: FAKE_WALL_START)
+    assert (f.error_class, f.retry_after_s) == ("rate_limited", 30.0)

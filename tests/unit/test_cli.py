@@ -40,10 +40,16 @@ def test_scenario_output_is_identical_across_interpreters(tmp_path):
     assert outs[0] == outs[1] and len(outs[0]) == 5  # four files + one ledger
 
 
+# Runs of an older code commit (RESULTS names it): kept as they were, not pinned to this code.
+SUPERSEDED = {"20261217-scenarios"}  # ef9eda1: call ids still came from the jitter rng
+
+
 def test_committed_scenario_raw_files_equal_a_fresh_run(tmp_path):
-    committed = sorted((ROOT / "results").glob("*-scenarios"))
+    committed = sorted(
+        d for d in (ROOT / "results").glob("*-scenarios") if d.name not in SUPERSEDED
+    )
     if not committed:
-        pytest.skip("no committed scenario run yet (added in the results commit)")
+        pytest.skip("no committed scenario run of this code yet (added in the results commit)")
     fresh = tmp_path / "fresh"
     run_all(fresh)
     for name in ("scenarios.jsonl", "scenarios.md", "summary.json", "events.jsonl"):

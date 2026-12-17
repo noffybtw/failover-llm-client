@@ -108,7 +108,8 @@ class ClaudeCliProvider:
         except subprocess.TimeoutExpired:
             raise ProviderFailure("timeout", detail="claude CLI did not finish in time") from None
         except OSError as exc:
+            # counted as an attempt (it was reserved), but no process ran: booked at zero
             raise ProviderFailure(
-                "provider_down", detail=f"cannot start: {type(exc).__name__}"
+                "provider_down", cost_usd=0.0, detail=f"cannot start: {type(exc).__name__}"
             ) from None
         return read_envelope(proc.stdout or "", self.model)

@@ -29,6 +29,17 @@ def refuse_sdk_retries(client: Any, allow: bool) -> None:
         )
 
 
+def cost_of(cost_fn: Callable[[Any], float] | None, resp: Any) -> float | None:
+    """The answer is already paid for: a cost_fn that fails gives an unknown cost (booked at the
+    estimate), never a failover that sends the request to the next provider."""
+    if cost_fn is None:
+        return None
+    try:
+        return cost_fn(getattr(resp, "usage", None))
+    except Exception:
+        return None
+
+
 class AnthropicProvider:
     def __init__(
         self,
@@ -71,5 +82,5 @@ class AnthropicProvider:
         if not texts or not all(isinstance(t, str) for t in texts):
             raise ProviderFailure("bad_response", status=200, detail="message without text")
         model = getattr(resp, "model", None)
-        cost = self.cost_fn(getattr(resp, "usage", None)) if self.cost_fn else None
+        cost = cost_of(self.cost_fn, resp)
         return Reply("".join(texts), model if isinstance(model, str) else self.model, cost)

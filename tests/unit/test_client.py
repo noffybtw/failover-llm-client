@@ -1,11 +1,21 @@
 from __future__ import annotations
 
+import fcntl
 import json
 
 import pytest
 from conftest import make_client
 
-from failover_llm import AllProvidersFailed, Budget, DeadlineExceeded, EventLog
+from failover_llm import (
+    AllProvidersFailed,
+    BackoffPolicy,
+    Budget,
+    DeadlineExceeded,
+    EventLog,
+    FakeClock,
+    StopError,
+)
+from failover_llm.breaker import CLOSED, OPEN
 from failover_llm.providers.base import Reply
 from failover_llm.providers.fake import FakeProvider, Http, Ok, Reset, Timeout
 
@@ -134,3 +144,93 @@ def test_constructor_refuses_empty_or_duplicate_chains(clock):
         make_client(clock, [])
     with pytest.raises(ValueError):
         make_client(clock, [FakeProvider("a", [Ok()], clock), FakeProvider("a", [Ok()], clock)])
+
+
+class LockReleasingClock(FakeClock):
+    """Fake clock that lets go of another holder's ledger lock once it reaches `release_at`."""
+
+    def __init__(self, fh, release_at):
+        super().__init__()
+        self.fh, self.release_at = fh, release_at
+
+    def sleep(self, seconds):
+        super().sleep(seconds)
+        if self.fh is not None and self.t >= self.release_at:
+            fcntl.flock(self.fh, fcntl.LOCK_UN)
+            self.fh = None
+
+
+def paid_recorder(clock, seen):
+    class Paid:
+        name, model, metered = "paid", "m", True
+
+        def complete(self, prompt, *, system, timeout_s):
+            seen.append((clock.monotonic(), timeout_s))
+            return Reply("x", "m", 0.01)
+
+    return Paid()
+
+
+@pytest.mark.parametrize("release_at", [5.0, 1.0])
+def test_no_attempt_starts_after_a_lock_wait_reaches_the_deadline(tmp_path, release_at):
+    ledger = tmp_path / "ledger.jsonl"
+    ledger.touch()
+    with ledger.open("a") as other:
+        fcntl.flock(other, fcntl.LOCK_EX)
+        clock = LockReleasingClock(other, release_at)
+        seen = []
+        b = Budget(ledger, max_calls=5, max_cost_usd=1.0, clock=clock, poll_s=0.5)
+        c = make_client(clock, [paid_recorder(clock, seen)], budget=b, deadline_s=1.0)
+        with pytest.raises(DeadlineExceeded):
+            c.call("q", max_cost_usd=0.1)
+        if clock.fh is not None:
+            fcntl.flock(other, fcntl.LOCK_UN)
+    assert seen == [] and clock.monotonic() == 1.0  # the lock wait is capped by the time left
+    assert [e["outcome"] for e in c.events.events] == ["deadline"]
+    assert (b.totals().calls, b.totals().committed_usd, b.totals().open_reservations) == (
+        1 if release_at == 1.0 else 0,
+        0,
+        0,
+    )  # a reservation made at the deadline is settled at zero
+
+
+def test_the_attempt_gets_the_time_left_after_the_lock_wait(tmp_path):
+    ledger = tmp_path / "ledger.jsonl"
+    ledger.touch()
+    with ledger.open("a") as other:
+        fcntl.flock(other, fcntl.LOCK_EX)
+        clock = LockReleasingClock(other, 2.0)
+        seen = []
+        b = Budget(ledger, max_calls=5, max_cost_usd=1.0, clock=clock, poll_s=0.5)
+        r = make_client(clock, [paid_recorder(clock, seen)], budget=b, deadline_s=10.0).call(
+            "q", max_cost_usd=0.1
+        )
+    assert seen == [(2.0, 8.0)] and r.first_attempt_s == {"paid": 2.0}
+
+
+def test_a_success_resets_the_failure_count_of_the_breaker(clock):
+    p = FakeProvider("p", [Http(503), Ok(), Http(503), Ok(), Http(503), Ok()], clock)
+    c = make_client(clock, [p], policy=BackoffPolicy(max_attempts=2), breaker_threshold=3)
+    answers = [c.call("q", max_cost_usd=0.0).provider for _ in range(3)]
+    assert answers == ["p"] * 3 and c.breakers["p"].state == CLOSED
+
+
+def test_a_half_open_trial_that_succeeds_closes_the_circuit(clock):
+    script = [Http(503), Http(503), Http(503), Ok("back"), Http(503), Ok("again")]
+    p1 = FakeProvider("p1", script, clock)
+    p2 = FakeProvider("p2", [Ok("two")], clock)
+    c = make_client(clock, [p1, p2], breaker_threshold=3, breaker_cooldown_s=30.0)
+    assert c.call("q", max_cost_usd=0.0).provider == "p2" and c.breakers["p1"].state == OPEN
+    clock.advance(31.0)
+    assert c.call("q", max_cost_usd=0.0).text == "back" and c.breakers["p1"].state == CLOSED
+    assert c.call("q", max_cost_usd=0.0).text == "again"  # a 503 after the close is retried
+    assert c.breakers["p1"].state == CLOSED and len(p2.prompts) == 1
+
+
+def test_invalid_requests_never_open_the_circuit(clock):
+    p = FakeProvider("p", [Http(400)], clock)
+    c = make_client(clock, [p], breaker_threshold=3)
+    for _ in range(3):
+        with pytest.raises(StopError):
+            c.call("q", max_cost_usd=0.0)
+    assert c.breakers["p"].state == CLOSED and c.breakers["p"].failures == 0

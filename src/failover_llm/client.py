@@ -9,14 +9,14 @@ error ends the call at once and is never sent to another provider.
 from __future__ import annotations
 
 import random
-import string
+import secrets
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
 from .backoff import BackoffPolicy, plan_wait
 from .breaker import OPEN, CircuitBreaker
-from .budget import Budget, BudgetExceeded, BudgetLocked, Ticket
+from .budget import Budget, BudgetExceeded, BudgetLocked, LedgerError, Ticket
 from .classify import Action, classify
 from .clock import Clock, SystemClock
 from .events import EventLog
@@ -59,8 +59,9 @@ class CallResult:
     raw: dict[str, Any] = field(default_factory=dict)
 
 
-def new_call_id(rng: random.Random) -> str:
-    return "".join(rng.choice(string.ascii_lowercase) for _ in range(10))
+def new_call_id() -> str:
+    """From OS entropy, never from the jitter rng: a seeded rng repeats its ids in every run."""
+    return secrets.token_hex(8)
 
 
 class FailoverClient:
@@ -88,23 +89,37 @@ class FailoverClient:
         self.events = events or EventLog(self.clock)
         self.policy = policy or BackoffPolicy()
         self.deadline_s = deadline_s
-        self.rng = rng or random.Random()
+        self.rng = rng or random.Random()  # jitter only
         self.breakers = {
             p.name: CircuitBreaker(self.clock, breaker_threshold, breaker_cooldown_s)
             for p in self.providers
         }
 
-    def _reserve(self, provider: Provider, call_id: str, attempt: int, max_cost: float):
+    def _reserve(
+        self, provider: Provider, call_id: str, attempt: int, max_cost: float, max_wait_s: float
+    ):
         if self.budget is None or not provider.metered:
             return None
         return self.budget.reserve(
-            provider=provider.name, call_id=call_id, attempt=attempt, max_cost_usd=max_cost
+            provider=provider.name,
+            call_id=call_id,
+            attempt=attempt,
+            max_cost_usd=max_cost,
+            max_wait_s=max_wait_s,
         )
 
-    def _settle(self, ticket: Ticket | None, cost: float | None) -> float:
+    def _settle(self, ticket: Ticket | None, cost: float | None) -> tuple[float, bool]:
+        """(booked, settle_locked). A busy lock at settle keeps the reservation at its estimate
+        (the ledger already counts it so) instead of losing an answer that was paid for."""
         if ticket is None or self.budget is None:
-            return 0.0
-        return self.budget.settle(ticket, cost)
+            return 0.0, False
+        try:
+            return self.budget.settle(ticket, cost), False
+        except BudgetLocked:
+            return round(ticket.max_micros / 1_000_000, 6), True
+
+    def _new_call_id(self) -> str:
+        return new_call_id()
 
     def call(
         self,
@@ -116,7 +131,7 @@ class FailoverClient:
     ) -> CallResult:
         """`max_cost_usd` is the caller's worst-case cost of ONE attempt; it is what the budget
         reserves before each metered attempt."""
-        call_id = new_call_id(self.rng)
+        call_id = self._new_call_id()
         start = self.clock.monotonic()
         deadline = start + (self.deadline_s if deadline_s is None else deadline_s)
         waited = 0.0
@@ -126,6 +141,8 @@ class FailoverClient:
         last_failure: ProviderFailure | None = None
 
         def log(provider: str, attempt: int, error_class: str, outcome: str, **extra: Any) -> None:
+            if not extra.get("settle_locked"):
+                extra.pop("settle_locked", None)  # the flag is written only when it is set
             self.events.write(
                 call_id=call_id,
                 provider=provider,
@@ -153,10 +170,36 @@ class FailoverClient:
                 attempt += 1
                 attempts += 1
                 try:
-                    ticket = self._reserve(provider, call_id, attempts, max_cost_usd)
-                except (BudgetExceeded, BudgetLocked):
+                    ticket = self._reserve(
+                        provider, call_id, attempts, max_cost_usd, max_wait_s=deadline - now
+                    )
+                except BudgetLocked:
+                    if self.clock.monotonic() < deadline:
+                        log(provider.name, attempt, "budget", "refused", wait_s=0.0, cost_usd=0.0)
+                        raise
+                    # the lock wait was capped by the time left and used all of it
+                    log(provider.name, attempt, "deadline", "deadline", wait_s=0.0, cost_usd=0.0)
+                    msg = f"deadline reached waiting for the ledger lock ({attempts - 1} attempts)"
+                    raise DeadlineExceeded(msg, call_id) from None
+                except (BudgetExceeded, LedgerError):
                     log(provider.name, attempt, "budget", "refused", wait_s=0.0, cost_usd=0.0)
                     raise
+                now = self.clock.monotonic()  # the reservation may have waited for the lock
+                if now >= deadline:
+                    cost, locked = self._settle(ticket, 0.0)
+                    booked += cost
+                    log(
+                        provider.name,
+                        attempt,
+                        "deadline",
+                        "deadline",
+                        wait_s=0.0,
+                        cost_usd=cost,
+                        settle_locked=locked,
+                    )
+                    raise DeadlineExceeded(
+                        f"deadline reached before attempt {attempts} started", call_id
+                    )
                 first.setdefault(provider.name, round(now - start, 6))
                 try:
                     reply = provider.complete(prompt, system=system, timeout_s=deadline - now)
@@ -164,17 +207,25 @@ class FailoverClient:
                         raise ProviderFailure("bad_response", status=200, detail="no reply text")
                 except ProviderFailure as exc:
                     failure = exc
-                    cost = self._settle(ticket, failure.cost_usd)
+                    cost, locked = self._settle(ticket, failure.cost_usd)
                     booked += cost
                 except Exception as exc:  # a provider bug must not hide behind a retry loop
                     failure = ProviderFailure("unknown", detail=type(exc).__name__)
-                    cost = self._settle(ticket, None)
+                    cost, locked = self._settle(ticket, None)
                     booked += cost
                 else:
-                    cost = self._settle(ticket, reply.cost_usd)
+                    cost, locked = self._settle(ticket, reply.cost_usd)
                     booked += cost
                     breaker.record_success()
-                    log(provider.name, attempt, "ok", "ok", wait_s=0.0, cost_usd=cost)
+                    log(
+                        provider.name,
+                        attempt,
+                        "ok",
+                        "ok",
+                        wait_s=0.0,
+                        cost_usd=cost,
+                        settle_locked=locked,
+                    )
                     return CallResult(
                         call_id=call_id,
                         text=reply.text,
@@ -191,7 +242,7 @@ class FailoverClient:
 
                 last_failure = failure
                 action = classify(failure)
-                info = {"status": failure.status, "cost_usd": cost}
+                info = {"status": failure.status, "cost_usd": cost, "settle_locked": locked}
                 if action is Action.STOP:
                     log(provider.name, attempt, failure.error_class, "stop", wait_s=0.0, **info)
                     raise StopError(f"request rejected: {failure}", call_id, failure)
