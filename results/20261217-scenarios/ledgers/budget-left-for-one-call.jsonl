@@ -1,0 +1,2 @@
+{"id": "quacmifmhh-1", "max_cost_usd": 0.04, "op": "reserve", "provider": "p1", "ts": "2026-12-01T00:00:00.000+00:00"}
+{"cost_known": true, "cost_usd": 0.03, "id": "quacmifmhh-1", "op": "settle", "ts": "2026-12-01T00:00:00.000+00:00"}

@@ -1,0 +1,31 @@
+{"attempt": 1, "call_id": "xxizcagdos", "cost_usd": 0.0, "error_class": "ok", "outcome": "ok", "provider": "p1", "t_s": 0.0, "ts": "2026-12-01T00:00:00.000+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "jaqyybliww", "cost_usd": 0.0, "error_class": "rate_limited", "outcome": "retry", "provider": "p1", "status": 429, "t_s": 0.0, "ts": "2026-12-01T00:00:00.000+00:00", "wait_s": 2.0}
+{"attempt": 2, "call_id": "jaqyybliww", "cost_usd": 0.0, "error_class": "ok", "outcome": "ok", "provider": "p1", "t_s": 2.0, "ts": "2026-12-01T00:00:02.000+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "ewjpkcofhg", "cost_usd": 0.0, "error_class": "server_error", "outcome": "retry", "provider": "p1", "status": 503, "t_s": 0.0, "ts": "2026-12-01T00:00:00.000+00:00", "wait_s": 0.353679}
+{"attempt": 2, "call_id": "ewjpkcofhg", "cost_usd": 0.0, "error_class": "server_error", "outcome": "retry", "provider": "p1", "status": 503, "t_s": 0.353679, "ts": "2026-12-01T00:00:00.353+00:00", "wait_s": 0.478779}
+{"attempt": 3, "call_id": "ewjpkcofhg", "cost_usd": 0.0, "error_class": "server_error", "outcome": "failover", "provider": "p1", "status": 503, "t_s": 0.832458, "ts": "2026-12-01T00:00:00.832+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "ewjpkcofhg", "cost_usd": 0.0, "error_class": "ok", "outcome": "ok", "provider": "p2", "t_s": 0.832458, "ts": "2026-12-01T00:00:00.832+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "zekagiimrd", "cost_usd": 0.0, "error_class": "auth", "outcome": "failover", "provider": "p1", "status": 401, "t_s": 0.0, "ts": "2026-12-01T00:00:00.000+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "zekagiimrd", "cost_usd": 0.0, "error_class": "ok", "outcome": "ok", "provider": "p2", "t_s": 0.0, "ts": "2026-12-01T00:00:00.000+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "hpoxernmju", "cost_usd": 0.0, "error_class": "invalid_request", "outcome": "stop", "provider": "p1", "status": 400, "t_s": 0.0, "ts": "2026-12-01T00:00:00.000+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "fcuvscjovq", "cost_usd": 0.0, "error_class": "bad_response", "outcome": "retry", "provider": "p1", "status": 200, "t_s": 0.0, "ts": "2026-12-01T00:00:00.000+00:00", "wait_s": 0.299996}
+{"attempt": 2, "call_id": "fcuvscjovq", "cost_usd": 0.0, "error_class": "bad_response", "outcome": "failover", "provider": "p1", "status": 200, "t_s": 0.299996, "ts": "2026-12-01T00:00:00.299+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "fcuvscjovq", "cost_usd": 0.0, "error_class": "ok", "outcome": "ok", "provider": "p2", "t_s": 0.299996, "ts": "2026-12-01T00:00:00.299+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "hmarriklee", "cost_usd": 0.0, "error_class": "rate_limited", "outcome": "failover", "provider": "p1", "status": 429, "t_s": 0.0, "ts": "2026-12-01T00:00:00.000+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "hmarriklee", "cost_usd": 0.0, "error_class": "ok", "outcome": "ok", "provider": "p2", "t_s": 0.0, "ts": "2026-12-01T00:00:00.000+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "ykbvcebkmi", "cost_usd": 0.0, "error_class": "timeout", "outcome": "retry", "provider": "p1", "status": null, "t_s": 5.0, "ts": "2026-12-01T00:00:05.000+00:00", "wait_s": 0.267215}
+{"attempt": 2, "call_id": "ykbvcebkmi", "cost_usd": 0.0, "error_class": "ok", "outcome": "ok", "provider": "p1", "t_s": 6.267215, "ts": "2026-12-01T00:00:06.267+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "qvemthxwba", "cost_usd": 0.0, "error_class": "timeout", "outcome": "failover", "provider": "p1", "status": null, "t_s": 20.0, "ts": "2026-12-01T00:00:20.000+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "qvemthxwba", "cost_usd": 0.0, "error_class": "deadline", "outcome": "deadline", "provider": "p2", "t_s": 20.0, "ts": "2026-12-01T00:00:20.000+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "hhibfvsyai", "cost_usd": 0.0, "error_class": "server_error", "outcome": "retry", "provider": "p1", "status": 503, "t_s": 0.0, "ts": "2026-12-01T00:00:00.000+00:00", "wait_s": 0.174489}
+{"attempt": 2, "call_id": "hhibfvsyai", "cost_usd": 0.0, "error_class": "server_error", "outcome": "retry", "provider": "p1", "status": 503, "t_s": 0.174489, "ts": "2026-12-01T00:00:00.174+00:00", "wait_s": 0.441727}
+{"attempt": 3, "call_id": "hhibfvsyai", "cost_usd": 0.0, "error_class": "server_error", "outcome": "failover", "provider": "p1", "status": 503, "t_s": 0.616216, "ts": "2026-12-01T00:00:00.616+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "hhibfvsyai", "cost_usd": 0.0, "error_class": "ok", "outcome": "ok", "provider": "p2", "t_s": 0.616216, "ts": "2026-12-01T00:00:00.616+00:00", "wait_s": 0.0}
+{"attempt": 0, "call_id": "plahjkkinr", "cost_usd": 0.0, "error_class": "circuit_open", "outcome": "skipped", "provider": "p1", "t_s": 0.0, "ts": "2026-12-01T00:00:00.616+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "plahjkkinr", "cost_usd": 0.0, "error_class": "ok", "outcome": "ok", "provider": "p2", "t_s": 0.0, "ts": "2026-12-01T00:00:00.616+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "qonvuvwxdk", "cost_usd": 0.0, "error_class": "server_error", "outcome": "failover", "provider": "p1", "status": 503, "t_s": 0.0, "ts": "2026-12-01T00:00:31.616+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "qonvuvwxdk", "cost_usd": 0.0, "error_class": "ok", "outcome": "ok", "provider": "p2", "t_s": 0.0, "ts": "2026-12-01T00:00:31.616+00:00", "wait_s": 0.0}
+{"attempt": 0, "call_id": "fflolnjdac", "cost_usd": 0.0, "error_class": "circuit_open", "outcome": "skipped", "provider": "p1", "t_s": 0.0, "ts": "2026-12-01T00:00:31.616+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "fflolnjdac", "cost_usd": 0.0, "error_class": "ok", "outcome": "ok", "provider": "p2", "t_s": 0.0, "ts": "2026-12-01T00:00:31.616+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "quacmifmhh", "cost_usd": 0.03, "error_class": "ok", "outcome": "ok", "provider": "p1", "t_s": 0.0, "ts": "2026-12-01T00:00:00.000+00:00", "wait_s": 0.0}
+{"attempt": 1, "call_id": "qextxwhsjf", "cost_usd": 0.0, "error_class": "budget", "outcome": "refused", "provider": "p1", "t_s": 0.0, "ts": "2026-12-01T00:00:00.000+00:00", "wait_s": 0.0}

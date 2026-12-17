@@ -3,6 +3,11 @@ Every number in README.md comes from a row below. Raw output of each run is in r
 
 | ID | Metric | Value | Unit | Command | Date (UTC) | Environment | Commit | Raw |
 |----|--------|-------|------|---------|------------|-------------|--------|-----|
+| R1 | tests passed (one skipped: the pin of the scenario raw files, which came in the next commit) | 125 | tests | `pytest -p no:cacheprovider` | 2026-12-17 | E1 | ef9eda1 | results/20261217-tests/pytest.txt |
+| R2 | failover scenarios on a fake clock that behave as expected | 11/11 | scenarios | `python -m failover_llm scenarios --out results/20261217-scenarios` | 2026-12-17 | E1 | ef9eda1 | results/20261217-scenarios/summary.json |
+
+Both rows ran in a fresh `git clone --no-local` of the code commit, as a separate sandbox user, in a venv
+installed offline from a local wheel directory. The scenario table is results/20261217-scenarios/scenarios.md.
 
 Live numbers: part two, not run yet (docs/LIVE.md).
 
