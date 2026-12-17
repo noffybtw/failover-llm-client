@@ -15,6 +15,7 @@ Every number in README.md comes from a row below. Raw output of each run is in r
 | R10 | ledger total, API-equivalent figure reported by the CLI; not money paid | 0.025711 | USD | `python -m failover_llm live-run --out results/live --calls 10 --budget-calls 10 --max-cost-usd 0.25 --budget-usd 2.5 --model claude-sonnet-5-5` | 2026-12-17 | E2 | 2a54b8f | results/live/summary.json |
 | R11 | failover latency per call, median: call start to the start of the first claude-cli attempt | 0.004887 | s | `python -m failover_llm live-run --out results/live --calls 10 --budget-calls 10 --max-cost-usd 0.25 --budget-usd 2.5 --model claude-sonnet-5-5` | 2026-12-17 | E2 | 2a54b8f | results/live/summary.json |
 | R12 | failover latency per call, maximum (the first call) | 0.436777 | s | `python -m failover_llm live-run --out results/live --calls 10 --budget-calls 10 --max-cost-usd 0.25 --budget-usd 2.5 --model claude-sonnet-5-5` | 2026-12-17 | E2 | 2a54b8f | results/live/summary.json |
+| R13 | tests passed on the commit that imported the live run | 159 | tests | `pytest -p no:cacheprovider` | 2026-12-17 | E1 | ed1b001 | results/20261217-live-tests/pytest.txt |
 
 Both rows ran in a fresh `git clone --no-local` of the code commit, as a separate sandbox user, in a venv
 installed offline from a local wheel directory. The scenario table is results/20261217-scenarios/scenarios.md.
@@ -28,7 +29,7 @@ unchanged into results/live/ (`cp -a`, `cmp` identical), next to results/live/ru
 times in it are UTC). The values are copied from results/live/summary.json by a script, which the committed
 calls, events, ledger and envelope files reproduce byte for byte (a test checks that). The failover latency rows
 are the 10 per-call values of that one run: the first call paid the fake provider's retry
-wait, and 8 later attempts on the fake were skipped because its circuit was open. One run, no spread. R1 to R4 are unchanged.
+wait, and 8 later attempts on the fake were skipped because its circuit was open. One run, no spread. R1 to R4 are unchanged. R13 ran like R1 and R3, in a fresh `git clone --no-local` of ed1b001 (the commit that imported the live run), offline, in a venv from a local wheel directory.
 
 ## Environments
 E1: Linux x86_64, 6 vCPU, 11 GB RAM, Python 3.12.3, deps from requirements.lock; no LLM call, no network
